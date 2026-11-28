@@ -114,6 +114,7 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
     
     rewards = []
     level_up_data = None
+    xp = 0  # <--- Объявляем заранее, чтобы переменная всегда существовала
     
     if victory:
         # Даем опыт
@@ -128,7 +129,6 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
             new_level += 1
             
         if new_level > p['level']:
-            # Логика левелапа (упрощенно, как в research)
             cur.execute("UPDATE player_stats SET free_stat_points = free_stat_points + %s WHERE user_id = %s", 
                         ((new_level - p['level']) * 2, user_id))
             level_up_data = {"from_level": p['level'], "to_level": new_level}
@@ -144,7 +144,6 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
             if random.randint(1, 100) <= loot['drop_chance']:
                 qty = random.randint(loot['min_qty'], loot['max_qty'])
                 add_item_to_inventory(user_id, loot['item_id'], qty)
-                # Достаем инфу о предмете для UI
                 cur.execute("SELECT name, name_en, icon FROM items WHERE id = %s", (loot['item_id'],))
                 item_info = cur.fetchone()
                 if item_info:
@@ -163,11 +162,11 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
     return {
         "victory": victory,
         "logs": logs,
-        "player_hp": p_stats['current_hp'], # Возвращаем то, что было (1)
+        "player_hp": p_stats['current_hp'],
         "enemy_hp": 0,
         "rewards": rewards,
-        "level_up": level_up_data
-        "xp_gained": xp if victory else 0 
+        "level_up": level_up_data, 
+        "xp_gained": xp if victory else 0
     }
 
 def roll_enemy_for_region(cur, region_id):
