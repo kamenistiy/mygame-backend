@@ -298,7 +298,7 @@ def get_player_stats(user_id: str):
                     current_hp, max_hp, current_mana, max_mana,
                     current_energy, max_energy, free_stat_points,
                     pdf, mdf, pat, mat, ddg, acc, sp, crft, spd, gat, awr,
-                    fame, rep, ins, pvp, pve, unic, steps, nodes_gathered, fatigue, next_step_at, cooldown_duration,
+                    fame, rep, ins, pvp, pve, defeats_pve, unic, steps, nodes_gathered, fatigue, next_step_at, cooldown_duration,
                     p.level,
                     COALESCE(p.approved_texts_count, 0) AS approved_texts_count
                 FROM player_stats ps
@@ -351,6 +351,7 @@ def get_player_stats(user_id: str):
                 "ins": row['ins'] or 0,
                 "pvp": row['pvp'] or 0,
                 "pve": row['pve'] or 0,
+                "defeats_pve": row['defeats_pve'] or 0,  
                 "unic": row['unic'] or 0,
                 "steps": row['steps'] or 0,
                 "nodes_gathered": row['nodes_gathered'] or 0,

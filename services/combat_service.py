@@ -114,9 +114,12 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
     
     rewards = []
     level_up_data = None
-    xp = 0  # <--- Объявляем заранее, чтобы переменная всегда существовала
+    xp = 0
     
     if victory:
+        # === ДОБАВЛЯЕМ +1 К PVE (ПОБЕДЫ) ===
+        cur.execute("UPDATE player_stats SET pve = COALESCE(pve, 0) + 1 WHERE user_id = %s", (user_id,))
+
         # Даем опыт
         xp = enemy['exp_reward']
         cur.execute("SELECT level, exp FROM players WHERE id = %s", (user_id,))
@@ -144,7 +147,7 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
             if random.randint(1, 100) <= loot['drop_chance']:
                 qty = random.randint(loot['min_qty'], loot['max_qty'])
                 add_item_to_inventory(user_id, loot['item_id'], qty)
-                cur.execute("SELECT name, name_en, icon FROM items WHERE id = %s", (loot['item_id'],))
+                cur.execute("SELECT name, name_en, icon, rarity FROM items WHERE id = %s", (loot['item_id'],))
                 item_info = cur.fetchone()
                 if item_info:
                     rewards.append({
@@ -152,9 +155,12 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
                         "name": item_info['name'],
                         "name_en": item_info['name_en'],
                         "icon": item_info['icon'],
+                        "rarity": item_info['rarity'], # <-- Добавил редкость для UI
                         "quantity": qty
                     })
     else:
+        # === ДОБАВЛЯЕМ +1 К DEFEATS_PVE (ПОРАЖЕНИЯ) ===
+        cur.execute("UPDATE player_stats SET defeats_pve = COALESCE(defeats_pve, 0) + 1 WHERE user_id = %s", (user_id,))
         logs.append({"text": "defeat"})
         
     conn.commit()
