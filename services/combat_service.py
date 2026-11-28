@@ -167,6 +167,7 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
         "enemy_hp": 0,
         "rewards": rewards,
         "level_up": level_up_data
+        "xp_gained": xp if victory else 0 
     }
 
 def roll_enemy_for_region(cur, region_id):
