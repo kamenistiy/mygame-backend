@@ -138,8 +138,15 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
             
         cur.execute("UPDATE players SET exp = %s, level = %s WHERE id = %s", (new_exp, new_level, user_id))
         logs.append({"text": "victory", "xp": xp})
+
+        # 2. Начисление монет (min-max)
+        c_min = enemy.get('coins_min', 0) or 0
+        c_max = enemy.get('coins_max', 0) or 0
+        if c_max > 0 and c_max >= c_min:
+            coins_gained = random.randint(c_min, c_max)
+            cur.execute("UPDATE players SET coins = coins + %s WHERE id = %s", (coins_gained, user_id))
         
-        # Ролл лута
+        # 3. Ролл лута
         cur.execute("SELECT item_id, drop_chance, min_qty, max_qty FROM enemy_loot WHERE enemy_id = %s", (enemy['id'],))
         loots = cur.fetchall()
         
@@ -172,7 +179,8 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
         "enemy_hp": 0,
         "rewards": rewards,
         "level_up": level_up_data, 
-        "xp_gained": xp if victory else 0
+        "xp_gained": xp if victory else 0,
+        "coins_gained": coins_gained 
     }
 
 def roll_enemy_for_region(cur, region_id):

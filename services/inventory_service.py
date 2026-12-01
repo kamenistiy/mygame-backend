@@ -236,35 +236,37 @@ def use_item_logic(user_id: str, req, conn, cur):
 
         healed_stats = []
 
-        # Восстановление ХП
+                # === ВОССТАНОВЛЕНИЕ ХП ===
         if "heal_hp" in effect_data:
             heal_amount = effect_data["heal_hp"] * req.quantity
-            cur.execute("""
-                UPDATE player_stats 
-                SET current_hp = LEAST(current_hp + %s, max_hp) 
-                WHERE user_id = %s
-            """, (heal_amount, user_id))
-            healed_stats.append({"stat": "hp", "amount": heal_amount})
-        
-        # Восстановление МП
+            cur.execute("UPDATE player_stats SET current_hp = LEAST(current_hp + %s, max_hp) WHERE user_id = %s", (heal_amount, user_id))
+            healed_stats.append({"stat": "hp", "amount": heal_amount, "is_percent": False})
+
+        if "heal_hp_percent" in effect_data:
+            cur.execute("SELECT max_hp FROM player_stats WHERE user_id = %s", (user_id,))
+            max_hp = cur.fetchone()['max_hp']
+            heal_amount = int(max_hp * (effect_data["heal_hp_percent"] / 100)) * req.quantity
+            cur.execute("UPDATE player_stats SET current_hp = LEAST(current_hp + %s, max_hp) WHERE user_id = %s", (heal_amount, user_id))
+            healed_stats.append({"stat": "hp", "amount": effect_data["heal_hp_percent"] * req.quantity, "is_percent": True})
+
+        # === ВОССТАНОВЛЕНИЕ МП ===
         if "heal_mp" in effect_data:
             heal_amount = effect_data["heal_mp"] * req.quantity
-            cur.execute("""
-                UPDATE player_stats 
-                SET current_mana = LEAST(current_mana + %s, max_mana) 
-                WHERE user_id = %s
-            """, (heal_amount, user_id))
-            healed_stats.append({"stat": "mp", "amount": heal_amount})
+            cur.execute("UPDATE player_stats SET current_mana = LEAST(current_mana + %s, max_mana) WHERE user_id = %s", (heal_amount, user_id))
+            healed_stats.append({"stat": "mp", "amount": heal_amount, "is_percent": False})
 
-        # Восстановление Энергии
+        if "heal_mp_percent" in effect_data:
+            cur.execute("SELECT max_mana FROM player_stats WHERE user_id = %s", (user_id,))
+            max_mana = cur.fetchone()['max_mana']
+            heal_amount = int(max_mana * (effect_data["heal_mp_percent"] / 100)) * req.quantity
+            cur.execute("UPDATE player_stats SET current_mana = LEAST(current_mana + %s, max_mana) WHERE user_id = %s", (heal_amount, user_id))
+            healed_stats.append({"stat": "mp", "amount": effect_data["heal_mp_percent"] * req.quantity, "is_percent": True})
+
+        # Восстановление Энергии (оставляем без процентов)
         if "heal_energy" in effect_data:
             heal_amount = effect_data["heal_energy"] * req.quantity
-            cur.execute("""
-                UPDATE player_stats 
-                SET current_energy = LEAST(current_energy + %s, max_energy) 
-                WHERE user_id = %s
-            """, (heal_amount, user_id))
-            healed_stats.append({"stat": "energy", "amount": heal_amount})
+            cur.execute("UPDATE player_stats SET current_energy = LEAST(current_energy + %s, max_energy) WHERE user_id = %s", (heal_amount, user_id))
+            healed_stats.append({"stat": "energy", "amount": heal_amount, "is_percent": False})
 
         # Удаляем предмет из инвентаря
         new_qty = inv_row["quantity"] - req.quantity
