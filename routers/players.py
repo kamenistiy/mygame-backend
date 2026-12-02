@@ -715,7 +715,7 @@ def do_research_step(user_id: str, background_tasks: BackgroundTasks):
                 new_exp -= required_exp(new_level)
                 new_level += 1
 
-                        if new_level > p_level:
+            if new_level > p_level:
                 # Игрок апнул уровень!
                 cur.execute("SELECT steps_on_level_start, pve_on_level_start FROM player_stats WHERE user_id = %s", (user_id,))
                 start_stats = cur.fetchone()
