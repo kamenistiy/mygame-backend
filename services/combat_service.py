@@ -115,6 +115,7 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
     rewards = []
     level_up_data = None
     xp = 0
+    coins_gained = 0
     
     if victory:
         # === ДОБАВЛЯЕМ +1 К PVE (ПОБЕДЫ) ===
@@ -138,12 +139,12 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
             
         cur.execute("UPDATE players SET exp = %s, level = %s WHERE id = %s", (new_exp, new_level, user_id))
         logs.append({"text": "victory", "xp": xp})
-
+        
         # 2. Начисление монет (min-max)
         c_min = enemy.get('coins_min', 0) or 0
         c_max = enemy.get('coins_max', 0) or 0
         if c_max > 0 and c_max >= c_min:
-            coins_gained = random.randint(c_min, c_max)
+            coins_gained = random.randint(c_min, c_max) 
             cur.execute("UPDATE players SET coins = coins + %s WHERE id = %s", (coins_gained, user_id))
         
         # 3. Ролл лута
@@ -162,7 +163,7 @@ def finish_combat(cur, conn, user_id, enemy, p_stats, logs, victory):
                         "name": item_info['name'],
                         "name_en": item_info['name_en'],
                         "icon": item_info['icon'],
-                        "rarity": item_info['rarity'], # <-- Добавил редкость для UI
+                        "rarity": item_info['rarity'],
                         "quantity": qty
                     })
     else:
