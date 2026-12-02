@@ -715,28 +715,38 @@ def do_research_step(user_id: str, background_tasks: BackgroundTasks):
                 new_exp -= required_exp(new_level)
                 new_level += 1
 
-            if new_level > p_level:
+                        if new_level > p_level:
                 # Игрок апнул уровень!
-                cur.execute("SELECT steps_on_level_start FROM player_stats WHERE user_id = %s", (user_id,))
-                start_steps = cur.fetchone()['steps_on_level_start']
-                
-                # Считаем, сколько шагов сделано за этот уровень
-                steps_this_level = new_steps - start_steps
-                if steps_this_level < 0: 
-                    steps_this_level = new_steps
+                cur.execute("SELECT steps_on_level_start, pve_on_level_start FROM player_stats WHERE user_id = %s", (user_id,))
+                start_stats = cur.fetchone()
+                start_steps = start_stats['steps_on_level_start'] or 0
+                start_pve = start_stats['pve_on_level_start'] or 0
 
-                # Выдаем очки (2 за уровень) и обновляем метку шагов
+                # Получаем текущее значение pve (оно могло измениться из-за боев)
+                cur.execute("SELECT pve FROM player_stats WHERE user_id = %s", (user_id,))
+                current_pve = cur.fetchone()['pve'] or 0
+
+                # Считаем, сколько шагов и побед сделано за этот уровень
+                steps_this_level = new_steps - start_steps
+                if steps_this_level < 0: steps_this_level = new_steps
+                
+                pve_this_level = current_pve - start_pve
+                if pve_this_level < 0: pve_this_level = current_pve
+
+                # Выдаем очки и обновляем метки шагов и pve побед
                 cur.execute("""
                     UPDATE player_stats
                     SET free_stat_points = free_stat_points + %s,
-                        steps_on_level_start = %s
+                        steps_on_level_start = %s,
+                        pve_on_level_start = %s
                     WHERE user_id = %s
-                """, ((new_level - p_level) * 2, new_steps, user_id))
+                """, ((new_level - p_level) * 2, new_steps, current_pve, user_id))
 
                 level_up_data = {
                     "from_level": p_level,
                     "to_level": new_level,
                     "steps_this_level": steps_this_level,
+                    "pve_this_level": pve_this_level, # <-- Передаем на фронт
                     "free_points_gained": (new_level - p_level) * 2
                 }
 
@@ -849,7 +859,7 @@ def like_text(text_id: str, user_id: str):
                 cur.execute("SELECT 1 FROM research_like_notification_log WHERE liker_id = %s AND text_id = %s", (user_id, text_id))
                 if not cur.fetchone():
                     # Получаем данные автора и текст заметки
-                    cur.execute("SELECT author_id, theme FROM research_texts WHERE id = %s", (text_id,))
+                    cur.execute("SELECT author_id, theme, theme_en FROM research_texts WHERE id = %s", (text_id,))
                     text_row = cur.fetchone()
                     
                     # Запрещаем отправлять уведомление, если автор лайкнул сам себя
@@ -866,6 +876,7 @@ def like_text(text_id: str, user_id: str):
                         notif_data = {
                             'author_id': str(text_row['author_id']),
                             'theme': text_row['theme'] or '',
+                            'theme_en': text_row['theme_en'] or '',
                             'liker_name': liker_row['username'] if liker_row and liker_row['username'] else 'Player',
                             'liker_id': str(user_id)
                         }
@@ -878,6 +889,7 @@ def like_text(text_id: str, user_id: str):
             key='text_liked',
             params={
                 'theme': notif_data['theme'],
+                'theme_en': text_row['theme_en'] or '',
                 'liker_name': notif_data['liker_name'],
                 'liker_id': notif_data['liker_id']
             }

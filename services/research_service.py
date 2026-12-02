@@ -90,10 +90,9 @@ def roll_event(encounters: dict) -> str:
 
 
 def pick_random_text(cur, user_id: str) -> dict | None:
-    """Возвращает случайный активный текст + автора + количество лайков + liked_by_me.
-    Тема (theme) в игровую выдачу НЕ попадает."""
+    """Возвращает случайный активный текст + автора + количество лайков + liked_by_me."""
     cur.execute("""
-        SELECT t.id, t.content,
+        SELECT t.id, t.content, t.content_en, -- <-- ДОБАВИЛИ content_en
                t.author_id,
                p.username AS author_name,
                COALESCE((SELECT COUNT(*) FROM research_text_likes l WHERE l.text_id = t.id), 0) AS likes,
@@ -110,6 +109,7 @@ def pick_random_text(cur, user_id: str) -> dict | None:
     return {
         "text_id": str(row['id']),
         "content": row['content'],
+        "content_en": row['content_en'], 
         "author_id": str(row['author_id']) if row['author_id'] else None,
         "author_name": row['author_name'] or 'Неизвестный',
         "likes": int(row['likes']),

@@ -27,20 +27,24 @@ def grant_achievement_if_not_obtained(user_id: str, achievement_id: str):
                 """, (user_id, 'notif.ach_unlocked.title'))
                 
                 if not cur.fetchone():
-                    cur.execute("SELECT name FROM achievements WHERE id = %s", (achievement_id,))
+                    # ДОБАВЛЯЕМ name_en
+                    cur.execute("SELECT name, name_en FROM achievements WHERE id = %s", (achievement_id,))
                     ach = cur.fetchone()
                     if ach:
                         add_notification(
                             user_id, 
                             'achievement', 
                             key='ach_unlocked', 
-                            params={'name': ach['name']}
+                            params={
+                                'name': ach['name'],
+                                'name_en': ach['name_en'] or ach['name'] # Фоллбек на русский
+                            }
                         )
                 return False
 
             # Загружаем награды
             cur.execute("""
-                SELECT name, exp_reward, coins_reward, COALESCE(gems_reward, 0) AS gems_reward
+                SELECT name, name_en, exp_reward, coins_reward, COALESCE(gems_reward, 0) AS gems_reward
                 FROM achievements WHERE id = %s
             """, (achievement_id,))
             reward = cur.fetchone()
@@ -84,12 +88,15 @@ def grant_achievement_if_not_obtained(user_id: str, achievement_id: str):
                 conn.commit()
 
             print("ADDING NOTIFICATION")
-            # Отправляем уведомление в новом универсальном формате
+            # Отправляем уведомление с ДВУМЯ названиями
             add_notification(
                 user_id,
                 'achievement',
                 key='ach_unlocked',
-                params={'name': reward['name']}
+                params={
+                    'name': reward['name'],
+                    'name_en': reward['name_en'] or reward['name']
+                }
             )
 
             print("✅ DONE")
