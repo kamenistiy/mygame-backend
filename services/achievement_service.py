@@ -95,7 +95,9 @@ def grant_achievement_if_not_obtained(user_id: str, achievement_id: str):
                 key='ach_unlocked',
                 params={
                     'name': reward['name'],
-                    'name_en': reward['name_en'] or reward['name']
+                    'name_en': reward['name_en'] or reward['name'],
+                    'coins': reward['coins_reward'] or 0,   
+                    'gems': reward['gems_reward'] or 0      
                 }
             )
 
